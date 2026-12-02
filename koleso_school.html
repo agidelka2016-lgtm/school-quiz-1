@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Колесо школьных пожеланий — 50 лет МОБУ СОШ с. Нурлино</title>
+    <style>
+        /* ===== CSS Reset & Base ===== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --color-dark-blue: #1a2744;
+            --color-navy: #0f1b33;
+            --color-gold: #d4a843;
+            --color-gold-light: #f0d68a;
+            --color-gold-dark: #b8922e;
+            --color-cream: #faf5eb;
+            --color-burgundy: #7a1f3d;
+            --color-burgundy-light: #9e3055;
+            --shadow-soft: 0 4px 20px rgba(15, 27, 51, 0.25);
+            --shadow-strong: 0 8px 40px rgba(15, 27, 51, 0.4);
+            --radius-lg: 20px;
+            --transition-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        body {
+            font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(160deg, var(--color-navy) 0%, var(--color-dark-blue) 40%, #24365c 100%);
+            color: var(--color-cream);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        /* ===== Decorative Background ===== */
+        .bg-decoration {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-star {
+            position: absolute;
+            width: 3px; height: 3px;
+            background: var(--color-gold-light);
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle 3s ease-in-out infinite alternate;
+        }
+        @keyframes twinkle { from { opacity: 0.2; } to { opacity: 0.8; } }
+
+        /* ===== Main Container ===== */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        /* ===== Header ===== */
+        .header { text-align: center; }
+        .anniversary-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--color-gold), var(--color-gold-dark));
+            color: var(--color-navy);
+            font-weight: 800;
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            letter-spacing: 0.06em;
+            padding: 6px 18px;
+            border-radius: 30px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(212, 168, 67, 0.35);
+        }
+        h1 {
+            font-size: clamp(1.5rem, 6vw, 2.2rem);
+            font-weight: 900;
+            line-height: 1.2;
+            background: linear-gradient(135deg, var(--color-cream), var(--color-gold-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            font-size: clamp(0.85rem, 3vw, 1.05rem);
+            color: var(--color-gold-light);
+            opacity: 0.9;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        /* ===== Wheel Section ===== */
+        .wheel-section {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            aspect-ratio: 1 / 1;
+            margin-top: 12px;
+        }
+
+        /* Fixed pointer at top */
+        .pointer {
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 0; height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-top: 28px solid var(--color-gold);
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+        }
+        .pointer::after {
+            content: "";
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px; height: 10px;
+            background: var(--color-gold-light);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--color-gold);
+        }
+        @keyframes pointerNudge {
+            0%   { transform: translateX(-50%) translateY(0); }
+            35%  { transform: translateX(-50%) translateY(4px); }
+            100% { transform: translateX(-50%) translateY(0); }
+        }
+        .pointer.landed { animation: pointerNudge 0.45s ease; }
+
+        /* Rotating wheel */
+        .wheel-svg-wrapper {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow:
+                0 0 0 6px var(--color-gold),
+                0 0 0 10px var(--color-burgundy),
+                var(--shadow-strong),
+                inset 0 0 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+            will-change: transform;
+        }
+        .wheel-svg-wrapper svg { display: block; width: 100%; height: 100%; }
+
+        /* Winning sector highlight */
+        #wheelSvg path.sector {
+            transition: filter 0.3s ease, stroke-width 0.3s ease;
+        }
+        #wheelSvg path.sector.winner {
+            filter: brightness(1.4) saturate(1.2);
+            stroke-width: 3;
+        }
+
+        /* ===== Center emblem: school logo (fixed, does not rotate) ===== */
+        .center-emblem {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 28%;
+            aspect-ratio: 1;
+            background: radial-gradient(circle at 38% 32%, #ffffff, #f6efdf 78%, #efe4cc);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 0 0 3px var(--color-navy),
+                0 0 0 6px var(--color-gold),
+                0 6px 18px rgba(0,0,0,0.45);
+            z-index: 5;
+        }
+        .center-emblem svg { width: 86%; height: 86%; display: block; }
+
+        /* ===== Spin Button ===== */
+        .spin-btn {
+            appearance: none;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, var(--color-burgundy), var(--color-burgundy-light));
+            color: var(--color-cream);
+            font-size: clamp(1rem, 4vw, 1.25rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            padding: 14px 40px;
+            border-radius: 50px;
+            box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,0.15);
+            transition: transform 0.2s var(--transition-smooth), box-shadow 0.2s, opacity 0.3s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .spin-btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: var(--shadow-strong), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        .spin-btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+        .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .spin-btn:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+
+        /* ===== Result Card ===== */
+        .result-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(10, 18, 38, 0.75);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.35s ease, visibility 0.35s;
+        }
+        .result-overlay.visible { opacity: 1; visibility: visible; }
+        .result-card {
+            background: linear-gradient(150deg, #ffffff, var(--color-cream));
+            color: var(--color-navy);
+            border-radius: var(--radius-lg);
+            padding: 28px 24px 24px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-strong), 0 0 0 3px var(--color-gold);
+            transform: scale(0.85) translateY(20px);
+            transition: transform 0.4s var(--transition-smooth);
+            position: relative;
+        }
+        .result-overlay.visible .result-card { transform: scale(1) translateY(0); }
+        .result-sector-number {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--color-gold), var(--color-gold-dark));
+            color: var(--color-navy);
+            font-weight: 900;
+            font-size: 0.85rem;
+            padding: 5px 16px;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+            white-space: nowrap;
+        }
+        .result-title {
+            font-size: clamp(1.2rem, 5vw, 1.5rem);
+            font-weight: 900;
+            color: var(--color-burgundy);
+            margin-bottom: 12px;
+            margin-top: 8px;
+        }
+        .result-text {
+            font-size: clamp(0.95rem, 3.5vw, 1.1rem);
+            line-height: 1.55;
+            color: #2a3a5c;
+            margin-bottom: 22px;
+        }
+        .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-secondary {
+            appearance: none;
+            border: 2px solid var(--color-burgundy);
+            background: transparent;
+            color: var(--color-burgundy);
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 10px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, transform 0.15s;
+            touch-action: manipulation;
+        }
+        .btn-secondary:hover { background: var(--color-burgundy); color: var(--color-cream); transform: translateY(-1px); }
+        .btn-secondary:focus-visible, .btn-primary-small:focus-visible {
+            outline: 3px solid var(--color-gold-dark); outline-offset: 2px;
+        }
+        .btn-primary-small {
+            appearance: none;
+            border: none;
+            background: linear-gradient(135deg, var(--color-burgundy), var(--color-burgundy-light));
+            color: var(--color-cream);
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 10px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(122, 31, 61, 0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+            touch-action: manipulation;
+        }
+        .btn-primary-small:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(122, 31, 61, 0.45); }
+
+        /* ===== Footer ===== */
+        .footer {
+            font-size: 0.75rem;
+            opacity: 0.55;
+            text-align: center;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        /* ===== Accessibility ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px; height: 1px;
+            padding: 0; margin: -1px;
+            overflow: hidden;
+            clip: rect(0,0,0,0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 380px) {
+            .app-container { gap: 14px; }
+            .spin-btn { padding: 12px 32px; }
+            .result-card { padding: 24px 18px 20px; }
+        }
+        @media (min-width: 768px) {
+            body { padding: 30px 20px; }
+            .app-container { gap: 24px; }
+            .wheel-section { max-width: 460px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .bg-star { animation: none; opacity: 0.4; }
+            .result-card { transition-duration: 0.15s; }
+            .pointer.landed { animation: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-decoration" id="bgStars" aria-hidden="true"></div>
+
+<main class="app-container">
+    <header class="header">
+        <div class="anniversary-badge">✦ 50 лет вместе · 1976–2026 ✦</div>
+        <h1>Колесо школьных пожеланий</h1>
+        <p class="subtitle">История, которую мы пишем вместе!</p>
+    </header>
+
+    <section class="wheel-section" aria-label="Праздничное колесо с 12 секторами пожеланий">
+        <div class="pointer" id="pointer" aria-hidden="true"></div>
+        <div class="wheel-svg-wrapper" id="wheelWrapper">
+            <svg id="wheelSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Колесо пожеланий из 12 секторов"></svg>
+        </div>
+
+        <!-- School logo, recreated as inline SVG for offline use -->
+        <div class="center-emblem" role="img" aria-label="Логотип МОБУ СОШ села Нурлино">
+            <svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <!-- pages (left) -->
+                <path d="M103 148 Q 73 126 55 100" stroke="#1B75BC" stroke-width="7" fill="none" stroke-linecap="round"/>
+                <path d="M105 143 Q 83 117 71 91" stroke="#8ED8F8" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <!-- pages (right) -->
+                <path d="M117 148 Q 149 127 169 101" stroke="#00AEEF" stroke-width="7" fill="none" stroke-linecap="round"/>
+                <path d="M115 143 Q 139 120 153 95" stroke="#8ED8F8" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <!-- rising figure: light-blue swoosh -->
+                <path d="M99 146 C 89 116 91 86 107 60 C 99 94 99 120 107 146 Z" fill="#8ED8F8"/>
+                <!-- rising figure: main cyan swoosh -->
+                <path d="M107 146 C 99 110 112 74 143 36 C 136 78 129 112 121 146 Z" fill="#29ABE2"/>
+                <!-- rising figure: orange crossing swoosh -->
+                <path d="M95 136 C 115 124 136 106 151 84 C 143 114 124 132 103 142 Z" fill="#F7941D"/>
+                <!-- head -->
+                <ellipse cx="103" cy="57" rx="10.5" ry="13.5" fill="#F7941D" transform="rotate(8 103 57)"/>
+                <!-- open book covers -->
+                <path d="M40 94 L24 142 Q 66 129 106 152" stroke="#1B3C8C" stroke-width="9" fill="none" stroke-linejoin="miter"/>
+                <path d="M180 94 L196 142 Q 154 129 114 152" stroke="#1B3C8C" stroke-width="9" fill="none" stroke-linejoin="miter"/>
+                <path d="M104 152 Q 110 145 116 152" stroke="#1B3C8C" stroke-width="5" fill="none"/>
+                <!-- stars -->
+                <path d="M152 10 L155.5 22 L167 25.5 L155.5 29 L152 41 L148.5 29 L137 25.5 L148.5 22 Z" fill="#A9ABAE"/>
+                <path d="M172 40 L173.6 45.4 L179 47 L173.6 48.6 L172 54 L170.4 48.6 L165 47 L170.4 45.4 Z" fill="#B9BBBE"/>
+                <path d="M129 6 L130.2 10.2 L134.4 11.4 L130.2 12.6 L129 16.8 L127.8 12.6 L123.6 11.4 L127.8 10.2 Z" fill="#C7C9CC"/>
+                <!-- school name -->
+                <text x="110" y="186" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="23.5" letter-spacing="1" fill="#1B3C8C">МОБУ СОШ</text>
+                <text x="110" y="214" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="23.5" letter-spacing="1" fill="#1B3C8C">С. НУРЛИНО</text>
+            </svg>
+        </div>
+    </section>
+
+    <button class="spin-btn" id="spinBtn" type="button">🎉 Вращать колесо</button>
+
+    <div id="liveRegion" class="sr-only" role="status" aria-live="polite"></div>
+
+    <footer class="footer">
+        МОБУ СОШ с. Нурлино · Юбилей 50 лет<br>
+        Цифровое праздничное колесо для гостей и выпускников
+    </footer>
+</main>
+
+<!-- УДАЛЕН внешний audio тег, так как звук теперь генерируется кодом -->
+
+<div class="result-overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card">
+        <div class="result-sector-number" id="resultBadge">Сектор 1</div>
+        <h2 class="result-title" id="resultTitle"></h2>
+        <p class="result-text" id="resultText"></p>
+        <div class="result-actions">
+            <button class="btn-secondary" id="closeBtn" type="button">Закрыть</button>
+            <button class="btn-primary-small" id="spinAgainBtn" type="button">🔄 Вращать ещё раз</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    /* ============================
+       DATA: 12 sectors (editable)
+       ============================ */
+    const SECTORS = [
+        { title: "Первое сентября",   text: "Вспомни свой самый первый день в школе." },
+        { title: "Любимый учитель",   text: "Назови учителя, которому хочется сказать спасибо." },
+        { title: "Школьная дружба",   text: "Вспомни друга, с которым познакомился в школе." },
+        { title: "Пожелание школе",   text: "Пожелай родной школе ещё много счастливых поколений учеников!" },
+        { title: "Любимый предмет",   text: "Какой предмет нравился тебе больше всего?" },
+        { title: "Весёлая история",   text: "Вспомни самый смешной случай из школьной жизни." },
+        { title: "Спасибо учителям",  text: "Пусть ваши ученики всегда радуют вас своими успехами!" },
+        { title: "Школьный звонок",   text: "Какую перемену или урок ты помнишь до сих пор?" },
+        { title: "Выпускникам",       text: "Пусть дорога всегда приводит вас к родной школе!" },
+        { title: "Школьная традиция", text: "Какую школьную традицию ты хотел бы сохранить?" },
+        { title: "Будущим ученикам",  text: "Что ты пожелаешь детям, которые придут сюда через 50 лет?" },
+        { title: "Нашему классу",     text: "Передай привет своему выпуску и вспомни школьные годы!" }
+    ];
+
+    const NUM_SECTORS  = SECTORS.length;     // 12
+    const SECTOR_ANGLE = 360 / NUM_SECTORS;  // 30°
+
+    const prefersReduced = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SPIN_DURATION = prefersReduced ? 700 : 3800;  // ms
+    const EXTRA_SPINS   = prefersReduced ? 1 : 4;       // full turns
+
+    const PALETTE = [
+        "#1e3a6e", "#7a1f3d", "#24477a", "#8b2850",
+        "#1a3565", "#6e1a35", "#2a5088", "#9e3055",
+        "#16305a", "#5e1530", "#2e5a95", "#a83860"
+    ];
+
+    /* ============================
+       DOM references
+       ============================ */
+    const wheelSvg      = document.getElementById("wheelSvg");
+    const wheelWrapper  = document.getElementById("wheelWrapper");
+    const pointer       = document.getElementById("pointer");
+    const spinBtn       = document.getElementById("spinBtn");
+    const resultOverlay = document.getElementById("resultOverlay");
+    const resultBadge   = document.getElementById("resultBadge");
+    const resultTitle   = document.getElementById("resultTitle");
+    const resultText    = document.getElementById("resultText");
+    const closeBtn      = document.getElementById("closeBtn");
+    const spinAgainBtn  = document.getElementById("spinAgainBtn");
+    const liveRegion    = document.getElementById("liveRegion");
+    const bgStars       = document.getElementById("bgStars");
+
+    const sectorPaths = [];
+    let currentRotation = 0;   // cumulative CW rotation, degrees
+    let isSpinning = false;
+
+    /* ============================
+       AUDIO SYNTHESIZER (Web Audio API)
+       Генерирует фанфару без внешних файлов
+       ============================ */
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.warn("Web Audio API не поддерживается");
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playFanfare() {
+        if (!audioCtx) return;
+        
+        const t0 = audioCtx.currentTime + 0.05;
+        
+        // Последовательность нот: До -> Ми -> Соль -> До (высокая)
+        // Используем осцилляторы типа 'triangle' для мягкого звучания
+        const notes = [
+            { freq: 523.25, start: 0.00, dur: 0.18 },  // C5
+            { freq: 659.25, start: 0.15, dur: 0.18 },  // E5
+            { freq: 783.99, start: 0.30, dur: 0.22 },  // G5
+            { freq: 1046.50, start: 0.50, dur: 0.60 }  // C6 (финал)
+        ];
+
+        notes.forEach(n => {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'triangle'; 
+            osc.frequency.setValueAtTime(n.freq, t0 + n.start);
+            
+            // Огибающая громкости (Attack-Decay-Sustain-Release имитация)
+            gainNode.gain.setValueAtTime(0.0001, t0 + n.start);
+            gainNode.gain.exponentialRampToValueAtTime(0.3, t0 + n.start + 0.03); // Быстрый атака
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, t0 + n.start + n.dur); // Затухание
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start(t0 + n.start);
+            osc.stop(t0 + n.start + n.dur + 0.1);
+        });
+
+        // Добавляем финальный аккорд для эффекта "вау"
+        const chordFreqs = [1046.50, 1318.51, 1567.98]; // C6, E6, G6
+        chordFreqs.forEach(freq => {
+             const osc = audioCtx.createOscillator();
+             const gainNode = audioCtx.createGain();
+             osc.type = 'square'; // Более резкий тембр для акцента
+             osc.frequency.value = freq;
+             
+             gainNode.gain.setValueAtTime(0.0001, t0 + 0.55);
+             gainNode.gain.linearRampToValueAtTime(0.15, t0 + 0.60);
+             gainNode.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.20);
+             
+             osc.connect(gainNode);
+             gainNode.connect(audioCtx.destination);
+             osc.start(t0 + 0.55);
+             osc.stop(t0 + 1.25);
+        });
+    }
+
+    /* ============================
+       Decorative stars
+       ============================ */
+    function createStars() {
+        const count = window.innerWidth > 600 ? 40 : 20;
+        for (let i = 0; i < count; i++) {
+            const star = document.createElement("div");
+            star.className = "bg-star";
+            star.style.left = Math.random() * 100 + "%";
+            star.style.top  = Math.random() * 100 + "%";
+            star.style.width = star.style.height = (Math.random() * 3 + 1.5) + "px";
+            star.style.animationDelay = (Math.random() * 4) + "s";
+            star.style.animationDuration = (Math.random() * 2 + 2) + "s";
+            bgStars.appendChild(star);
+        }
+    }
+
+    /* ============================
+       Wheel drawing
+       Angle convention: degrees CLOCKWISE from 12 o'clock.
+       Sector i occupies [i*30°, (i+1)*30°).
+       ============================ */
+    function polarToXY(cx, cy, r, angleDegCWFromTop) {
+        const theta = angleDegCWFromTop * Math.PI / 180;
+        return { x: cx + r * Math.sin(theta), y: cy - r * Math.cos(theta) };
+    }
+
+    function buildWheel() {
+        const NS = "http://www.w3.org/2000/svg";
+        const CX = 200, CY = 200, R = 195;
+        const LABEL_R  = 118;  
+        const NUMBER_R = 179;  
+
+        const outerRing = document.createElementNS(NS, "circle");
+        outerRing.setAttribute("cx", CX);
+        outerRing.setAttribute("cy", CY);
+        outerRing.setAttribute("r", R);
+        outerRing.setAttribute("fill", "none");
+        outerRing.setAttribute("stroke", "#d4a843");
+        outerRing.setAttribute("stroke-width", "3");
+        wheelSvg.appendChild(outerRing);
+
+        SECTORS.forEach(function (sector, i) {
+            const startAngle = i * SECTOR_ANGLE;
+            const endAngle   = (i + 1) * SECTOR_ANGLE;
+            const midAngle   = startAngle + SECTOR_ANGLE / 2;
+
+            const p1 = polarToXY(CX, CY, R, startAngle);
+            const p2 = polarToXY(CX, CY, R, endAngle);
+
+            const path = document.createElementNS(NS, "path");
+            path.setAttribute("d",
+                "M " + CX + " " + CY +
+                " L " + p1.x.toFixed(2) + " " + p1.y.toFixed(2) +
+                " A " + R + " " + R + " 0 0 1 " + p2.x.toFixed(2) + " " + p2.y.toFixed(2) + " Z");
+            path.setAttribute("fill", PALETTE[i]);
+            path.setAttribute("stroke", "#d4a843");
+            path.setAttribute("stroke-width", "1.5");
+            path.setAttribute("class", "sector");
+            path.setAttribute("data-sector", i);
+            wheelSvg.appendChild(path);
+            sectorPaths.push(path);
+
+            const radialRot = midAngle - 90 + (midAngle > 180 ? 180 : 0);
+
+            const numPos = polarToXY(CX, CY, NUMBER_R, midAngle);
+            const numText = document.createElementNS(NS, "text");
+            numText.setAttribute("x", numPos.x.toFixed(1));
+            numText.setAttribute("y", numPos.y.toFixed(1));
+            numText.setAttribute("text-anchor", "middle");
+            numText.setAttribute("dominant-baseline", "central");
+            numText.setAttribute("fill", "#f0d68a");
+            numText.setAttribute("font-size", "12.5");
+            numText.setAttribute("font-weight", "800");
+            numText.setAttribute("transform",
+                "rotate(" + radialRot + ", " + numPos.x.toFixed(1) + ", " + numPos.y.toFixed(1) + ")");
+            numText.textContent = String(i + 1);
+            wheelSvg.appendChild(numText);
+
+            const lblPos = polarToXY(CX, CY, LABEL_R, midAngle);
+            const label = document.createElementNS(NS, "text");
+            label.setAttribute("x", lblPos.x.toFixed(1));
+            label.setAttribute("y", lblPos.y.toFixed(1));
+            label.setAttribute("text-anchor", "middle");
+            label.setAttribute("dominant-baseline", "central");
+            label.setAttribute("fill", "#faf5eb");
+            label.setAttribute("font-size", "11.5");
+            label.setAttribute("font-weight", "700");
+            label.setAttribute("transform",
+                "rotate(" + radialRot + ", " + lblPos.x.toFixed(1) + ", " + lblPos.y.toFixed(1) + ")");
+            label.textContent = sector.title;
+            wheelSvg.appendChild(label);
+        });
+
+        const innerCircle = document.createElementNS(NS, "circle");
+        innerCircle.setAttribute("cx", CX);
+        innerCircle.setAttribute("cy", CY);
+        innerCircle.setAttribute("r", 60);
+        innerCircle.setAttribute("fill", "#faf5eb");
+        innerCircle.setAttribute("stroke", "#d4a843");
+        innerCircle.setAttribute("stroke-width", "2");
+        wheelSvg.appendChild(innerCircle);
+    }
+
+    /* ============================
+       Rotation math
+       ============================ */
+    function computeTargetRotation(sectorIndex) {
+        const margin = SECTOR_ANGLE * 0.18;
+        const randomOffset = margin + Math.random() * (SECTOR_ANGLE - 2 * margin);
+        const targetAngleInWheel = sectorIndex * SECTOR_ANGLE + randomOffset;
+
+        const baseRotation = ((360 - targetAngleInWheel) % 360 + 360) % 360;
+
+        let delta = baseRotation - (currentRotation % 360);
+        if (delta <= 0) delta += 360;
+        delta += EXTRA_SPINS * 360;
+
+        return currentRotation + delta;
+    }
+
+    function getSectorAtPointer(rotationDegrees) {
+        const effectiveAngle = ((-rotationDegrees) % 360 + 360) % 360;
+        return Math.floor(effectiveAngle / SECTOR_ANGLE) % NUM_SECTORS;
+    }
+
+    /* ============================
+       Spin Logic with Sound
+       ============================ */
+    function spin() {
+        if (isSpinning) return;
+        
+        // Инициализируем аудиоконтекст при первом клике пользователя
+        initAudio(); 
+
+        isSpinning = true;
+        spinBtn.disabled = true;
+        spinBtn.textContent = "⏳ Колесо крутится…";
+
+        sectorPaths.forEach(function (p) { p.classList.remove("winner"); });
+        pointer.classList.remove("landed");
+
+        const chosenSector = Math.floor(Math.random() * NUM_SECTORS);
+        const targetRotation = computeTargetRotation(chosenSector);
+
+        wheelWrapper.style.transition =
+            "transform " + SPIN_DURATION + "ms cubic-bezier(0.17, 0.67, 0.12, 0.99)";
+        wheelWrapper.style.transform = "rotate(" + targetRotation + "deg)";
+
+        setTimeout(function () {
+            currentRotation = targetRotation;
+
+            const detectedSector = getSectorAtPointer(currentRotation);
+
+            sectorPaths[detectedSector].classList.add("winner");
+            pointer.classList.add("landed");
+            
+            // Воспроизводим synthesized fanfare
+            playFanfare(); 
+
+            showResult(detectedSector);
+
+            isSpinning = false;
+            spinBtn.disabled = false;
+            spinBtn.textContent = "🎉 Вращать колесо";
+        }, SPIN_DURATION + 80);
+    }
+
+    /* ============================
+       Result dialog
+       ============================ */
+    function showResult(sectorIndex) {
+        const sector = SECTORS[sectorIndex];
+        resultBadge.textContent = "Сектор " + (sectorIndex + 1);
+        resultTitle.textContent = sector.title;
+        resultText.textContent  = sector.text;
+        liveRegion.textContent  = "Выпал сектор " + (sectorIndex + 1) + ": " + sector.title + ". " + sector.text;
+
+        resultOverlay.classList.add("visible");
+        setTimeout(function () { closeBtn.focus(); }, 400);
+    }
+
+    function hideResult() {
+        resultOverlay.classList.remove("visible");
+        spinBtn.focus();
+    }
+
+    /* ============================
+       Events
+       ============================ */
+    spinBtn.addEventListener("click", spin);
+
+    spinAgainBtn.addEventListener("click", function () {
+        hideResult();
+        setTimeout(spin, 350);
+    });
+
+    closeBtn.addEventListener("click", hideResult);
+
+    resultOverlay.addEventListener("click", function (e) {
+        if (e.target === resultOverlay) hideResult();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && resultOverlay.classList.contains("visible")) hideResult();
+    });
+
+    resultOverlay.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        const items = [closeBtn, spinAgainBtn];
+        const idx = items.indexOf(document.activeElement);
+        e.preventDefault();
+        const next = e.shiftKey
+            ? (idx <= 0 ? items.length - 1 : idx - 1)
+            : (idx === items.length - 1 ? 0 : idx + 1);
+        items[next].focus();
+    });
+
+    /* ============================
+       Init
+       ============================ */
+    createStars();
+    buildWheel();
+})();
+</script>
+</body>
+</html>
